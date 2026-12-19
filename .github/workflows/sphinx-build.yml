@@ -8,6 +8,7 @@ concurrency:
 jobs:
   documentation:
     runs-on: ubuntu-22.04
+    timeout-minutes: 60
     services:
       pypi_wayback:
         image: ghcr.io/waleko/pypi-wayback
@@ -37,7 +38,14 @@ jobs:
       run: |
         pip install pipdeptree
         pipdeptree
+    # The artifact tutorial relaxes randomly placed CO molecules with LBFGS and
+    # no step limit; some placements never converge and hang the build for hours.
+    - name: Cap geometry optimisation steps in artifact tutorial
+      run: |
+        sed -i 's/opt.run(fmax=fmax)/opt.run(fmax=fmax, steps=1000)/' tutorial/20_recipes/012_artifact_tutorial.py
+        grep -n "opt.run" tutorial/20_recipes/012_artifact_tutorial.py
     - name: Build Document
+      timeout-minutes: 45
       run: |
         cd docs
         make html
@@ -52,6 +60,7 @@ jobs:
 
   doctest:
     runs-on: ubuntu-22.04
+    timeout-minutes: 60
     services:
       pypi_wayback:
         image: ghcr.io/waleko/pypi-wayback
@@ -81,7 +90,12 @@ jobs:
       run: |
         pip install pipdeptree
         pipdeptree
+    - name: Cap geometry optimisation steps in artifact tutorial
+      run: |
+        sed -i 's/opt.run(fmax=fmax)/opt.run(fmax=fmax, steps=1000)/' tutorial/20_recipes/012_artifact_tutorial.py
+        grep -n "opt.run" tutorial/20_recipes/012_artifact_tutorial.py
     - name: Run Doctest
+      timeout-minutes: 45
       run: |
         cd docs
         make doctest
